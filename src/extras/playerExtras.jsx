@@ -9,6 +9,7 @@ import { trackWatchSecond } from "./libraryExtras.js";
 import { traktScrobble } from "./trakt.js";
 import { reportPlayer, setPartyPlayer } from "./party.js";
 import { noteWatching } from "./handoff.js";
+import { reportDiscordPlayback } from "../utils/discordPresence";
 
 export const STYLE_KEY = "streambert_subtitleStyle"; // same key as the Android player
 const OFFSET_PREFIX = "streambert_subOffset_";
@@ -178,6 +179,8 @@ export function usePlayerExtras({ webviewRef, active, info, offsetKey }) {
         r && r.d > 0 ? { playing: !!r.playing, t: r.t } : null,
       );
       if (inf2?.id && r && r.d > 0) noteWatching(inf2, { playing: !!r.playing, t: r.t, d: r.d });
+      // Discord shows the real position (and "Paused") instead of time since opening
+      reportDiscordPlayback(r && r.d > 0 ? { playing: !!r.playing, t: r.t, d: r.d } : null);
     };
     // jump to a time in whatever frame holds the video (used by "Skip intro")
     window.__sbSeekPlayer = (t) => {
@@ -214,6 +217,7 @@ export function usePlayerExtras({ webviewRef, active, info, offsetKey }) {
     window.addEventListener(EVT, onChange);
     return () => {
       stopped = true;
+      reportDiscordPlayback(null);
       clearInterval(t);
       window.removeEventListener(EVT, onChange);
     };

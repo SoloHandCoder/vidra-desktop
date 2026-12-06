@@ -13,7 +13,8 @@ const path = require("path");
 // Vidra's own Discord application (Rich Presence art assets: "vidra", "vidra_badge")
 const CLIENT_ID = "1573827239001460777";
 
-const MIN_SEND_INTERVAL_MS = 15000;
+// Discord allows 5 updates per 20 s; play / pause should show up quickly
+const MIN_SEND_INTERVAL_MS = 5000;
 // How long to wait before retrying a failed/absent Discord connection.
 const RECONNECT_DELAY_MS = 15000;
 
