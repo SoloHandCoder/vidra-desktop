@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { trackWatchSecond } from "./libraryExtras.js";
 import { traktScrobble } from "./trakt.js";
 import { reportPlayer, setPartyPlayer } from "./party.js";
-import { noteWatching } from "./handoff.js";
+import { noteWatching, takePendingResume } from "./handoff.js";
 import { reportDiscordPlayback } from "../utils/discordPresence";
 
 export const STYLE_KEY = "streambert_subtitleStyle"; // same key as the Android player
@@ -178,7 +178,11 @@ export function usePlayerExtras({ webviewRef, active, info, offsetKey }) {
         inf2?.id ? { id: inf2.id, media_type: inf2.media_type, title: inf2.title, season: inf2.season, episode: inf2.episode } : null,
         r && r.d > 0 ? { playing: !!r.playing, t: r.t } : null,
       );
-      if (inf2?.id && r && r.d > 0) noteWatching(inf2, { playing: !!r.playing, t: r.t, d: r.d });
+      if (inf2?.id && r && r.d > 0) {
+        noteWatching(inf2, { playing: !!r.playing, t: r.t, d: r.d });
+        const to = takePendingResume(inf2, { t: r.t, d: r.d });
+        if (to != null) window.__sbSeekPlayer?.(to);
+      }
       // Discord shows the real position (and "Paused") instead of time since opening
       reportDiscordPlayback(r && r.d > 0 ? { playing: !!r.playing, t: r.t, d: r.d } : null);
     };

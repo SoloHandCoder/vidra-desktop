@@ -825,7 +825,7 @@ function HomeLayoutSection() {
 
   return (
     <div style={{ marginBottom: 40 }}>
-      <div className="settings-section-title">Home Page Layout</div>
+      <div className="settings-section-title" id="sb-home-layout">Home Page Layout</div>
       <div
         style={{
           fontSize: 13,

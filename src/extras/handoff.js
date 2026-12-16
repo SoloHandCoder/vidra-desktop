@@ -53,6 +53,16 @@ export function noteWatching(media, st) {
   });
 }
 
+/** "Continue here" was tapped: jump to the other device's second once this title plays */
+export function takePendingResume(media, st) {
+  const p = window.__sbPendingResume;
+  if (!p || !media?.id || !(st?.d > 0)) return null;
+  if (Date.now() > p.until) return (window.__sbPendingResume = null);
+  if (p.id !== media.id || (p.season != null && (p.season !== media.season || p.episode !== media.episode))) return null;
+  window.__sbPendingResume = null;
+  return Math.abs((st.t || 0) - p.t) > 5 ? p.t : null;
+}
+
 /** something from another device worth continuing here, or null */
 export function handoffCandidate() {
   const v = storage.get(LAST_PLAYED);

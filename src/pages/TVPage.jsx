@@ -1165,7 +1165,8 @@ export default function TVPage({
 
   // Prefer AniList metadata for anime when available
   const displaySeasonCount = useMemo(
-    () => (anilistLoading ? null : seasons.length || d.number_of_seasons || 0),
+    // Specials (season 0) is not a season
+    () => (anilistLoading ? null : seasons.filter((s) => s.season_number > 0).length || d.number_of_seasons || 0),
     [anilistLoading, seasons, d.number_of_seasons],
   );
   const displayEpisodeCount = useMemo(
@@ -1426,24 +1427,32 @@ export default function TVPage({
     if (skipTimings && isAsync) return;
     const epKey = `s${selectedSeason}e${selectedEp.episode_number}`;
     let prev = null;
+    let L = learnedSkip(item.id); // a button even when AniSkip auto-skipping is off
+    let shown = null;
+    const show = (v) => {
+      if ((v && shown && v.end === shown.end && v.kind === shown.kind) || v === shown) return;
+      shown = v;
+      setLearnedPrompt(v);
+    };
     const iv = setInterval(() => {
       const st = window.__sbPlayerState?.();
       if (!st || !(st.d > 0)) return;
       const now = Date.now();
       const ref = learnedSkipRef.current;
-      if (prev && now - ref.seekedAt > 3000) {
+      // jumps made by the app (party sync, resume, source fixes) are not you skipping
+      const appSeek = Math.max(ref.seekedAt, window.__sbLastProgSeek || 0);
+      if (prev && now - appSeek > 4000) {
         const expected = prev.t + (prev.playing ? (now - prev.at) / 1000 : 0);
-        if (st.t - expected > 20) noteSkip(item.id, epKey, prev.t, st.t);
+        if (st.t - expected > 20) L = noteSkip(item.id, epKey, prev.t, st.t) || L;
       }
       prev = st.at === prev?.at ? prev : { ...st, at: now };
-      const L = learnedSkip(item.id); // a button even when AniSkip auto-skipping is off
       if (L && st.t >= L.start - 2 && st.t < L.end - 3) {
         if (introSkipMode === "auto" && !ref.autoDone) {
           ref.autoDone = true;
           ref.seekedAt = now;
           window.__sbSeekPlayer?.(L.end);
-        } else if (!ref.dismissed) setLearnedPrompt({ end: L.end, kind: L.kind });
-      } else setLearnedPrompt(null);
+        } else if (!ref.dismissed) show({ end: L.end, kind: L.kind });
+      } else show(null);
     }, 1000);
     return () => clearInterval(iv);
   }, [playing, item?.id, selectedEp, selectedSeason, skipTimings, isAsync, introSkipMode]);
@@ -1561,6 +1570,7 @@ export default function TVPage({
                 // First reset: seek back and start cooldown
                 const seekTo = lastKnownTimeRef.current;
                 seekBackCooldownRef.current = now + 8000;
+                window.__sbLastProgSeek = Date.now();
                 try {
                   await wv.executeJavaScript(`
                     (() => {
@@ -1710,10 +1720,12 @@ export default function TVPage({
     } catch {}
 
     // Poll for a B-button "leave the player" request from the guest script.
+    let exitPollTick = 0;
     const exitPoll = setInterval(async () => {
-      // no controller connected → nothing to check (saves a frame round trip 4× a second)
+      // no controller seen yet: check only once a second (instead of 4×)
       try {
-        if (![...(navigator.getGamepads?.() || [])].some(Boolean)) return;
+        exitPollTick = (exitPollTick + 1) % 4;
+        if (exitPollTick && ![...(navigator.getGamepads?.() || [])].some(Boolean)) return;
       } catch {}
       try {
         const requested = await wv.executeJavaScript(GAMEPAD_EXIT_CHECK_JS);
@@ -1786,18 +1798,19 @@ export default function TVPage({
   const playNextEpisode = useCallback(
     (ep) => {
       if (!ep?._nextSeason) return playEpisode(ep);
-      pendingPlayRef.current = { season: ep._nextSeason, episode: 1 };
+      // remember the old season's data: only play once the new season's episodes are in
+      pendingPlayRef.current = { season: ep._nextSeason, episode: 1, oldData: seasonData };
       setSelectedSeason(ep._nextSeason);
     },
-    [playEpisode],
+    [playEpisode, seasonData],
   );
   useEffect(() => {
     const want = pendingPlayRef.current;
-    if (!want || want.season !== selectedSeason || !currentSeasonEpisodes?.length) return;
+    if (!want || want.season !== selectedSeason || loadingSeason || seasonData === want.oldData || !currentSeasonEpisodes?.length) return;
     const ep = currentSeasonEpisodes.find((e) => e.episode_number === want.episode) || currentSeasonEpisodes[0];
     pendingPlayRef.current = null;
     if (ep) playEpisode(ep);
-  }, [selectedSeason, currentSeasonEpisodes, playEpisode]);
+  }, [selectedSeason, currentSeasonEpisodes, playEpisode, loadingSeason, seasonData]);
 
   // the next episode as a watch-party item (the host's up next moves everyone)
   const upNextPartyItem = useMemo(
@@ -1831,7 +1844,11 @@ export default function TVPage({
     restricted,
     partyItem: upNextPartyItem,
     // "Play now" / the countdown: mark the episode you just finished as watched
-    onAdvance: () => currentProgressKey && onMarkWatchedRef.current?.(currentProgressKey),
+    onAdvance: () => {
+      if (!currentProgressKey || autoMarkedRef.current || watched?.[currentProgressKey]) return;
+      autoMarkedRef.current = true;
+      onMarkWatchedRef.current?.(currentProgressKey);
+    },
   });
 
   // watch party: the host moved everyone to an episode, start it here too
@@ -2220,19 +2237,18 @@ export default function TVPage({
                 {learnedPrompt && (
                   <div className="sb-skip">
                     <button className="sb-skip-btn" onClick={skipLearned}>
-                      {learnedPrompt.kind === "recap" ? "Skip recap" : "Skip intro"} ⏭
+                      {learnedPrompt.kind === "recap" ? "Skip recap ⏭" : "Skip intro ⏭"}
                     </button>
                     <button
-                      className="sb-skip-x"
-                      title="Hide (Shift+click: forget the intro for this show)"
-                      aria-label="Dismiss"
-                      onClick={(e) => {
+                      className="sb-skip-x sb-skip-forget"
+                      title="Not the intro? Forget it for this show"
+                      onClick={() => {
                         learnedSkipRef.current.dismissed = true;
                         setLearnedPrompt(null);
-                        if (e.shiftKey || e.altKey) forgetSkip(item.id);
+                        forgetSkip(item.id);
                       }}
                     >
-                      ✕
+                      Not the intro
                     </button>
                   </div>
                 )}

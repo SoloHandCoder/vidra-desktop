@@ -615,10 +615,12 @@ export default function MoviePage({
     } catch {}
 
     // Poll for a B-button "leave the player" request from the guest script.
+    let exitPollTick = 0;
     const exitPoll = setInterval(async () => {
-      // no controller connected → nothing to check (saves a frame round trip 4× a second)
+      // no controller seen yet: check only once a second (instead of 4×)
       try {
-        if (![...(navigator.getGamepads?.() || [])].some(Boolean)) return;
+        exitPollTick = (exitPollTick + 1) % 4;
+        if (exitPollTick && ![...(navigator.getGamepads?.() || [])].some(Boolean)) return;
       } catch {}
       try {
         const requested = await wv.executeJavaScript(GAMEPAD_EXIT_CHECK_JS);

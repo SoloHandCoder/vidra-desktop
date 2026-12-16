@@ -453,7 +453,7 @@ export function startPoll(q, options, queueKeys = null) {
   emit();
   return true;
 }
-const sendPoll = () => send({ type: "poll", pid: S.poll.id, q: S.poll.q, options: S.poll.options, votes: S.poll.votes, queueKeys: S.poll.queueKeys });
+const sendPoll = () => send({ type: "poll", pid: S.poll.id, q: S.poll.q, options: S.poll.options, votes: S.poll.votes, queueKeys: S.poll.queueKeys, closed: !!S.poll.closed });
 export function votePoll(i) {
   if (!S?.poll || S.poll.closed || S.poll.options[i] == null) return;
   S.poll.votes[S.me] = i;
@@ -517,7 +517,7 @@ function onMessage(m) {
         notify({ name: m.name, text: "joined the party", sys: true, host: !!m.host });
       }
       ping(); // let them know we're here
-      if (S.poll && !S.poll.closed && S.poll.by === S.me) sendPoll(); // late joiners see the running poll
+      if (S.poll && !S.poll.closed && (S.poll.by === S.me || isHost())) sendPoll(); // late joiners see the running poll
       break;
     case "bye":
       S.members.delete(m.from);
@@ -596,7 +596,7 @@ function onMessage(m) {
           addChat({ sys: true, text: `${m.name} started a poll: ${c.q}`, at: Date.now() });
           notify({ name: m.name, text: `Poll: ${c.q}`, sys: true, host: !!m.host });
         }
-        S.poll = { id: String(m.pid), ...c, votes, by: m.from, byName: m.name, queueKeys: Array.isArray(m.queueKeys) ? m.queueKeys.map(String).slice(0, c.options.length) : null, closed: same ? S.poll.closed : false };
+        S.poll = { id: String(m.pid), ...c, votes, by: m.from, byName: m.name, queueKeys: Array.isArray(m.queueKeys) ? m.queueKeys.map(String).slice(0, c.options.length) : null, closed: (same && S.poll.closed) || !!m.closed };
       }
       break;
     case "vote":

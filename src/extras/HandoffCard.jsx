@@ -9,6 +9,7 @@ export function HandoffCard() {
   useEffect(() => {
     const check = () => {
       if (window.__sbPlayerState?.()?.playing) return; // already watching something here
+      if (document.documentElement.hasAttribute("data-player-fullscreen")) return;
       setLp(handoffCandidate());
     };
     const t = setTimeout(check, 6000);
@@ -23,6 +24,12 @@ export function HandoffCard() {
       document.removeEventListener("visibilitychange", vis);
     };
   }, []);
+  useEffect(() => {
+    if (!lp) return;
+    const prev = window.__sbSheetBack;
+    window.__sbSheetBack = () => (dismissHandoff(lp), setLp(null), true);
+    return () => (window.__sbSheetBack = prev);
+  }, [lp]);
   if (!lp) return null;
   const ep = lp.media_type === "tv" && lp.season != null ? `S${lp.season} · E${lp.episode}` : null;
   const go = () => {
@@ -30,6 +37,8 @@ export function HandoffCard() {
     // resume exactly where the other device was
     const key = lp.media_type === "tv" ? `tv_${lp.id}_s${lp.season}e${lp.episode}` : `movie_${lp.id}`;
     storage.set("dlTime_" + key, lp.t);
+    // the player jumps there as soon as this title plays (within 10 minutes)
+    window.__sbPendingResume = { id: lp.id, season: lp.season ?? null, episode: lp.episode ?? null, t: lp.t, until: Date.now() + 600000 };
     window.__sbNav?.open?.({
       id: lp.id,
       media_type: lp.media_type,

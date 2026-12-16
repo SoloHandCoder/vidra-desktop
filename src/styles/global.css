@@ -4089,3 +4089,5 @@ html[data-mobile] .sb-skip-btn { padding: 9px 14px; font-size: 14px; }
 
 /* ── "Customize Home" at the end of Home ─────────────────────────────────── */
 .sb-home-customize { display: flex; justify-content: center; padding: 18px 0 40px; }
+
+.sb-skip-forget { width: auto; border-radius: 10px; padding: 0 10px; font: 600 12px var(--font-body); }

@@ -141,14 +141,22 @@ export function AchievementToaster() {
     let queue = [];
     let timer = null;
     const next = () => {
+      const fs = document.documentElement;
+      if (queue.length && (fs.hasAttribute("data-player-fullscreen") || fs.hasAttribute("data-native-fullscreen") || document.fullscreenElement)) {
+        timer = setTimeout(next, 5000);
+        setShown(null);
+        return;
+      }
       const a = queue.shift();
       setShown(a || null);
       if (a) timer = setTimeout(next, 4200);
       else timer = null;
     };
     const check = () => {
-      const seen = new Set(storage.get("achvSeen") || []);
-      const first = !localStorage.getItem("__sb_achv_init");
+      const stored = storage.get("achvSeen");
+      const seen = new Set(stored || []);
+      // first look in this profile (new version, or switching to another profile): no flood
+      const first = !Array.isArray(stored);
       const fresh = achievements().filter((a) => a.done && !seen.has(a.id));
       if (!fresh.length) return;
       storage.set("achvSeen", [...seen, ...fresh.map((a) => a.id)]);

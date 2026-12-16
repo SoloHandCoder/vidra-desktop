@@ -514,7 +514,7 @@ export default function HomePage({
             // open the Home layout section
             let n = 0;
             const t = setInterval(() => {
-              const el = [...document.querySelectorAll(".settings-section-title")].find((e) => e.textContent.trim() === "Home Page Layout");
+              const el = document.getElementById("sb-home-layout");
               if (el || ++n > 30) {
                 clearInterval(t);
                 // Settings keeps growing while it loads: scroll again a few times
