@@ -98,7 +98,7 @@ export default function PersonPage({ person, apiKey, onSelect, onBack, watched, 
             >
               {following ? "✓ Following" : "+ Follow"}
             </button>
-            {onBack && <button className="btn btn-ghost" onClick={onBack}>‹ Back</button>}
+            {onBack && <button className="btn btn-ghost sb-back-btn" onClick={onBack}>‹ Back</button>}
           </div>
           {following && <div className="sbx-muted" style={{ marginTop: 6 }}>You'll be told when {p.name} is in something new.</div>}
           {data?.biography && (

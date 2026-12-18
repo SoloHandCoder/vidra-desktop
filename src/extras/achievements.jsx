@@ -110,6 +110,9 @@ export function AchievementsSection() {
   }, []);
   const list = useMemo(() => achievements(), [version, n]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = list.filter((a) => a.done).length;
+  const [all, setAll] = useState(false);
+  const sorted = [...list].sort((a, b) => b.done - a.done || b.pct - a.pct);
+  const shownList = all ? sorted : [...sorted.filter((a) => a.done), ...sorted.filter((a) => !a.done).slice(0, 4)];
   return (
     <div className="library-section" id="sb-achievements">
       <div className="library-section-title sbx-title-row">
@@ -117,7 +120,7 @@ export function AchievementsSection() {
         <span className="sbx-muted sbac-count" data-no-i18n>{done} / {list.length}</span>
       </div>
       <div className="sbac-grid">
-        {[...list].sort((a, b) => b.done - a.done || b.pct - a.pct).map((a) => (
+        {shownList.map((a) => (
           <div key={a.id} className={`sbac${a.done ? " done" : ""}`} title={a.how}>
             <div className="sbac-emoji" aria-hidden="true">{a.emoji}</div>
             <div className="sbac-name">{a.name}</div>
@@ -130,6 +133,11 @@ export function AchievementsSection() {
           </div>
         ))}
       </div>
+      {shownList.length < list.length || all ? (
+        <button className="sbx-link sbac-more" onClick={() => setAll((x) => !x)}>
+          {all ? "Show less" : `Show all (${list.length})`}
+        </button>
+      ) : null}
     </div>
   );
 }

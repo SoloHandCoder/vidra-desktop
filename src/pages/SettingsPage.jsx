@@ -2412,7 +2412,7 @@ function NotificationsSection() {
 
   return (
     <div style={{ marginBottom: 40 }}>
-      <div className="settings-section-title">Desktop Notifications</div>
+      <div className="settings-section-title">{window.electron?.isMobile ? "Notifications" : "Desktop Notifications"}</div>
       <div
         style={{
           fontSize: 13,
@@ -2421,7 +2421,7 @@ function NotificationsSection() {
           lineHeight: 1.6,
         }}
       >
-        Control which events trigger a desktop notification.
+        {window.electron?.isMobile ? "Control which events send a notification." : "Control which events trigger a desktop notification."}
       </div>
 
       <div
@@ -2435,7 +2435,7 @@ function NotificationsSection() {
       >
         <ToggleRow
           label="Notify when a download completes"
-          description="Shows a desktop notification when an item finishes downloading."
+          description={window.electron?.isMobile ? "Shows a notification when an item finishes downloading." : "Shows a desktop notification when an item finishes downloading."}
           value={notifyDownload}
           onChange={setNotifyDownload}
         />
@@ -3301,7 +3301,7 @@ function SettingsTopBar({ sectionRefs, contentRef }) {
                   letterSpacing: 0.5,
                 }}
               >
-                ⌘K
+                {window.electron?.isMobile ? "" : "⌘K"}
               </span>
             </button>
           )}
@@ -4420,7 +4420,7 @@ export default function SettingsPage({
         <div ref={secNotifications} style={{ scrollMarginTop: 80 }}>
           <SectionGroupHeader
             title="Notifications"
-            subtitle="Desktop alerts for downloads and new episode releases"
+            subtitle={window.electron?.isMobile ? "Alerts for downloads and new episode releases" : "Desktop alerts for downloads and new episode releases"}
           />
           <NotificationsSection />
           <ReminderSettings />
@@ -4491,8 +4491,8 @@ export default function SettingsPage({
               overflow: "hidden",
             }}
           >
-            {/* Install location */}
-            <div style={{ padding: "22px 24px" }}>
+            {/* Install location (desktop only) */}
+            {!window.electron?.isMobile && <div style={{ padding: "22px 24px" }}>
               <CleanRow
                 title="Install Location"
                 description="Opens the folder where Vidra is installed."
@@ -4502,9 +4502,9 @@ export default function SettingsPage({
                   if (p) window.electron.openPath(p);
                 }}
               />
-            </div>
+            </div>}
 
-            <div style={{ height: 1, background: "var(--border)" }} />
+            {!window.electron?.isMobile && <div style={{ height: 1, background: "var(--border)" }} />}
 
             {/* Cache */}
             <div style={{ padding: "22px 24px" }}>

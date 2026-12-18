@@ -43,3 +43,9 @@
 @keyframes sbacOut { to { opacity: 0; transform: translate(-50%, -10px); } }
 html[data-mobile] .sbac-toast { top: calc(env(safe-area-inset-top, 0px) + 12px); }
 html[data-mobile] .sbac-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.sbac-more { margin-top: 10px; }
+html[data-mobile] .sbac { padding: 10px; }
+html[data-mobile] .sbac-emoji { font-size: 22px; }
+html[data-mobile] .sbac-name { font-size: 13px; }
+html[data-mobile] .sbac-how { font-size: 11px; }

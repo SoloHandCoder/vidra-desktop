@@ -214,13 +214,24 @@ function ContextMenu({
 // Expandable episode description
 function EpisodeDesc({ overview, episodeName }) {
   const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  const descRef = useRef(null);
+  useEffect(() => {
+    const el = descRef.current;
+    if (!el) return;
+    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [overview]);
   if (!overview) return <div className="episode-desc" />;
 
   return (
     <>
       <div className="episode-desc-wrap">
-        <div className="episode-desc">{overview}</div>
-        <button
+        <div className="episode-desc" ref={descRef}>{overview}</div>
+        {cut && <button
           className="episode-desc-toggle"
           onClick={(e) => {
             e.stopPropagation();
@@ -228,7 +239,7 @@ function EpisodeDesc({ overview, episodeName }) {
           }}
         >
           More
-        </button>
+        </button>}
       </div>
 
       {open && (
@@ -2059,7 +2070,7 @@ export default function TVPage({
                   <RateButton item={{ ...item, media_type: "tv" }} />
                   <GoalButton show={d} />
                   <PartyButton />
-                  <button className="btn btn-ghost" onClick={onBack}>
+                  <button className="btn btn-ghost sb-back-btn" onClick={onBack}>
                     <BackIcon /> Back
                   </button>
                 </div>
