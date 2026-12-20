@@ -1,7 +1,8 @@
 import { AchievementToaster } from "./extras/achievements";
 import { HandoffCard } from "./extras/HandoffCard";
 import { PartyDock, PartyReactions } from "./extras/PartyUI";
-import { traktMarkWatched } from "./extras/trakt.js";
+import { traktMarkWatched, traktMarkShowWatched } from "./extras/trakt.js";
+import { setSeriesWatchHandlers } from "./components/MediaCard";
 import KidsGate from "./extras/KidsGate";
 import DiscoverPage from "./extras/DiscoverPage";
 import PersonPage from "./extras/PersonPage";
@@ -987,9 +988,67 @@ export default function App() {
     setWatched((prev) => {
       const next = { ...prev };
       delete next[key];
+      // un-watching one episode means the series isn't fully watched any more
+      const m = /^tv_(\d+)_s\d+e\d+$/.exec(key);
+      if (m) delete next[`series_${m[1]}`];
       storage.set("watched", next);
       return next;
     });
+  }, []);
+
+  // right-click a series card → mark every aired episode watched (or clear them)
+  const apiKeyRef = useRef(null);
+  apiKeyRef.current = apiKey;
+  useEffect(() => {
+    setSeriesWatchHandlers({
+      watch: async (item) => {
+        const id = item.id;
+        const flag = `series_${id}`;
+        setWatched((prev) => {
+          const next = { ...prev, [flag]: true };
+          storage.set("watched", next);
+          return next;
+        });
+        traktMarkShowWatched(id);
+        try {
+          const key = apiKeyRef.current;
+          const d = await tmdbFetch(`/tv/${id}`, key);
+          const today = new Date().toISOString().slice(0, 10);
+          const seasons = (d?.seasons || []).filter(
+            (s) => s.season_number > 0 && s.episode_count > 0 && s.air_date && s.air_date <= today,
+          );
+          const keys = [];
+          for (const s of seasons) {
+            const sd = await tmdbFetch(`/tv/${id}/season/${s.season_number}`, key);
+            for (const ep of sd?.episodes || []) {
+              if (ep.air_date && ep.air_date <= today)
+                keys.push(`tv_${id}_s${s.season_number}e${ep.episode_number}`);
+            }
+          }
+          if (!keys.length) return;
+          setWatched((prev) => {
+            if (!prev[flag]) return prev; // un-marked again while loading
+            const next = { ...prev };
+            for (const k of keys) next[k] = true;
+            storage.set("watched", next);
+            return next;
+          });
+        } catch {
+          /* offline: the series badge still shows, episodes can be marked later */
+        }
+      },
+      unwatch: (item) => {
+        const pre = `tv_${item.id}_s`;
+        setWatched((prev) => {
+          const next = { ...prev };
+          delete next[`series_${item.id}`];
+          for (const k of Object.keys(next)) if (k.startsWith(pre)) delete next[k];
+          storage.set("watched", next);
+          return next;
+        });
+      },
+    });
+    return () => setSeriesWatchHandlers(null);
   }, []);
 
   const removeHistory = useCallback((item) => {

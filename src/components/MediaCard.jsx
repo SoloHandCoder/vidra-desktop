@@ -9,6 +9,12 @@ import {
   RatingLockIcon,
 } from "./Icons";
 
+// whole-series watched marking is registered once by App (keeps props unchanged everywhere)
+let seriesHandlers = null;
+export function setSeriesWatchHandlers(h) {
+  seriesHandlers = h;
+}
+
 const MediaCard = memo(function MediaCard({
   item,
   onClick,
@@ -34,7 +40,7 @@ const MediaCard = memo(function MediaCard({
   const watchedKey = isTV
     ? item.season != null && item.episode != null
       ? `tv_${item.id}_s${item.season}e${item.episode}`
-      : `tv_${item.id}`
+      : `series_${item.id}`
     : `movie_${item.id}`;
 
   const isWatched = !!watched?.[watchedKey];
@@ -44,7 +50,8 @@ const MediaCard = memo(function MediaCard({
   const menuRef = useRef(null);
 
   // For TV series cards without a specific episode, watched marking is disabled
-  const canMarkWatched = !isTV || (item.season != null && item.episode != null);
+  const isSeriesCard = isTV && (item.season == null || item.episode == null);
+  const canMarkWatched = !isSeriesCard || !!seriesHandlers;
 
   const openMenu = useCallback(
     (e) => {
@@ -69,12 +76,14 @@ const MediaCard = memo(function MediaCard({
 
   const handleMarkWatched = (e) => {
     e.stopPropagation();
-    onMarkWatched?.(watchedKey);
+    if (isSeriesCard) seriesHandlers?.watch(item);
+    else onMarkWatched?.(watchedKey);
     setMenu(null);
   };
   const handleMarkUnwatched = (e) => {
     e.stopPropagation();
-    onMarkUnwatched?.(watchedKey);
+    if (isSeriesCard) seriesHandlers?.unwatch(item);
+    else onMarkUnwatched?.(watchedKey);
     setMenu(null);
   };
 
@@ -134,7 +143,8 @@ const MediaCard = memo(function MediaCard({
           )}
           {!isUnreleased && isWatched && (
             <div className="card-watched-badge">
-              <WatchedIcon size={26} />
+              <WatchedIcon size={18} />
+              <span>Watched</span>
             </div>
           )}
         </div>
@@ -164,11 +174,11 @@ const MediaCard = memo(function MediaCard({
         >
           {isWatched ? (
             <button className="context-menu-item" onClick={handleMarkUnwatched}>
-              ↩ Mark as Unwatched
+              {isSeriesCard ? "↩ Mark series as unwatched" : "↩ Mark as Unwatched"}
             </button>
           ) : (
             <button className="context-menu-item" onClick={handleMarkWatched}>
-              ✓ Mark as Watched
+              {isSeriesCard ? "✓ Mark whole series as watched" : "✓ Mark as Watched"}
             </button>
           )}
         </div>

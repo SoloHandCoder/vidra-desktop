@@ -244,6 +244,12 @@ export function traktMarkWatched(key) {
   if (body) http("POST", "/sync/history", body).catch(() => {});
 }
 
+/** a whole series marked watched: Trakt marks every aired episode */
+export function traktMarkShowWatched(id) {
+  if (!traktConnected() || !getTraktOpts().history || !id) return;
+  http("POST", "/sync/history", { shows: [{ ids: { tmdb: Number(id) }, watched_at: new Date().toISOString() }] }).catch(() => {});
+}
+
 /** your rating changed (0 = removed) */
 export function traktRate(item, stars) {
   if (!traktConnected() || !getTraktOpts().ratings || !item?.id) return;

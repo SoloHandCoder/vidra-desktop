@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   useState,
   useEffect,
@@ -242,7 +243,7 @@ function EpisodeDesc({ overview, episodeName }) {
         </button>}
       </div>
 
-      {open && (
+      {open && createPortal(
         <div
           className="ep-desc-overlay"
           onClick={(e) => {
@@ -262,7 +263,8 @@ function EpisodeDesc({ overview, episodeName }) {
               Close
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
